@@ -3,5 +3,5 @@ Flask-SQLAlchemy
 Flask-SocketIO
 python-dotenv
 groq
-gunicorn==20.1.0
+gunicorn==23.0.0
 eventlet==0.33.3
