@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Story Mode — Quiz Arena</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=15">
+  <script src="/static/js/theme.js?v=15"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <span>📖 STORY MODE</span>
+      <button type="button" class="exit-btn" onclick="location.href='/'">🚪 Exit</button>
+    </div>
+
+    <!-- CHAPTERS LIST -->
+    <div id="chapters-screen">
+      <div class="hero-header">
+        <h1>STORY <span>MODE</span></h1>
+        <p class="subtitle">Choose your chapter • 10 Questions Each</p>
+      </div>
+      <div id="chapters-list"></div>
+      <div style="text-align:center;margin-top:1rem"><a href="/">← Back Home</a></div>
+    </div>
+
+    <!-- INTRO SCENE -->
+    <div id="intro-screen" style="display:none">
+      <div class="card" style="text-align:center">
+        <div id="intro-emoji" style="font-size:4rem;margin-bottom:1rem"></div>
+        <h2 id="intro-title" style="font-family:'Orbitron',sans-serif;color:var(--yellow);margin-bottom:0.7rem"></h2>
+        <p id="intro-text" style="font-size:1rem;line-height:1.8;opacity:0.9;margin-bottom:1.5rem;text-align:left"></p>
+        <button onclick="startChapter()">▶️ Begin Chapter</button>
+        <button onclick="backToChapters()" style="background:transparent;border:1px solid var(--border);color:var(--pearl)">← Back</button>
+      </div>
+    </div>
+
+    <!-- MID STORY SCENE -->
+    <div id="mid-scene" style="display:none">
+      <div class="card" style="text-align:center">
+        <div style="font-size:3rem;margin-bottom:1rem">⚡</div>
+        <h2 style="font-family:'Orbitron',sans-serif;color:var(--yellow);margin-bottom:0.7rem">TWIST!</h2>
+        <p id="mid-text" style="font-size:1rem;line-height:1.8;opacity:0.9;margin-bottom:1.5rem;text-align:left"></p>
+        <button onclick="continueFromMid()">Continue Story →</button>
+      </div>
+    </div>
+
+    <!-- PLAY SCREEN -->
+    <div id="play-screen" style="display:none">
+      <div class="topbar">
+        <span id="story-qnum">Q1/10</span>
+        <span id="story-timer">⏱ 20s</span>
+      </div>
+      <div class="progress"><div id="story-progress"></div></div>
+
+      <div class="card">
+        <div id="story-qtype-badge" style="display:none;font-size:0.72rem;letter-spacing:1.5px;color:var(--yellow);text-transform:uppercase;margin-bottom:0.5rem;font-weight:700"></div>
+        <div id="story-image-box" style="display:none;margin-bottom:0.9rem;text-align:center">
+          <img id="story-image" src="" alt="Question image" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--border)">
+        </div>
+        <h2 id="story-question">Loading...</h2>
+        <div id="story-options" class="options"></div>
+        <p id="story-feedback" class="feedback"></p>
+      </div>
+    </div>
+
+    <!-- COMPLETE SCREEN -->
+    <div id="complete-screen" style="display:none;text-align:center">
+      <div class="card">
+        <h2 id="complete-title" style="font-family:'Orbitron',sans-serif;color:var(--yellow);margin-bottom:0.5rem">📖 CHAPTER COMPLETE!</h2>
+        <p id="complete-story" style="font-size:0.95rem;line-height:1.8;opacity:0.9;margin-bottom:1rem;text-align:left"></p>
+        <div id="complete-ranking" style="font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--yellow);font-weight:700;margin-bottom:1rem"></div>
+        <p style="font-size:0.8rem;opacity:0.65;text-transform:uppercase;letter-spacing:2px">Score</p>
+        <p id="complete-score" style="font-family:'Orbitron',sans-serif;font-size:2.5rem;color:var(--yellow);font-weight:900;margin:0.3rem 0 1rem">0</p>
+        <button onclick="location.href='/story'">📖 Back to Chapters</button>
+        <div style="margin-top:0.5rem"><a href="/">← Back Home</a></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/sounds.js?v=15"></script>
+  <script>
+    let chapters = [];
+    let currentChapter = null;
+    let questions = [];
+    let currentIdx = 0;
+    let score = 0;
+    let correctCount = 0;
+    let answered = false;
+    let timeLeft = 20;
+    let timerInterval = null;
+    let scenes = {};
+
+    async function init() {
+      const res = await fetch('/api/story/chapters');
+      chapters = await res.json();
+      renderChapters();
+    }
+
+    function renderChapters() {
+      const list = document.getElementById('chapters-list');
+      list.innerHTML = '';
+      chapters.forEach(ch => {
+        const locked = !ch.unlocked;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.cssText = `opacity:${locked ? 0.5 : 1}; cursor:${locked ? 'not-allowed' : 'pointer'}`;
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:1rem">
+            <span style="font-size:2.5rem">${ch.emoji}</span>
+            <div style="flex:1">
+              <div style="font-family:'Orbitron',sans-serif;font-size:1rem;color:${ch.completed ? 'var(--yellow)' : 'var(--pearl)'};margin-bottom:0.2rem">
+                Chapter ${ch.id}: ${ch.title}
+              </div>
+              <div style="font-size:0.8rem;opacity:0.7">${locked ? '🔒 Locked — pehle pichla chapter complete karo' : (ch.completed ? `✅ Completed • Best: ${ch.best_score} pts` : `🎯 ${ch.theme} • 10 Questions`)}</div>
+            </div>
+          </div>
+        `;
+        if (!locked) card.onclick = () => openChapter(ch);
+        list.appendChild(card);
+      });
+    }
+
+    function openChapter(ch) {
+      currentChapter = ch;
+      if (typeof Sounds !== 'undefined') Sounds.click();
+      document.getElementById('chapters-screen').style.display = 'none';
+      document.getElementById('intro-screen').style.display = 'block';
+      document.getElementById('intro-emoji').textContent = ch.emoji;
+      document.getElementById('intro-title').textContent = `Chapter ${ch.id}: ${ch.title}`;
+      document.getElementById('intro-text').textContent = 'Loading story...';
+    }
+
+    function backToChapters() {
+      document.getElementById('intro-screen').style.display = 'none';
+      document.getElementById('chapters-screen').style.display = 'block';
+    }
+
+    async function startChapter() {
+      if (typeof Sounds !== 'undefined') Sounds.powerup();
+      const res = await fetch(`/api/story/chapter/${currentChapter.id}/start`);
+      const data = await res.json();
+      if (!data.ok) { alert('Error: ' + data.error); return; }
+      questions = data.questions;
+      scenes = {};
+      (data.scenes || []).forEach(s => { scenes[s.position] = s.text; });
+      document.getElementById('intro-text').textContent = scenes.intro || 'Loading...';
+
+      // Actually we already showed intro card — start mid
+      currentIdx = 0;
+      score = 0;
+      correctCount = 0;
+      document.getElementById('intro-screen').style.display = 'none';
+      document.getElementById('play-screen').style.display = 'block';
+      showQuestion();
+    }
+
+    function showQuestion() {
+      if (currentIdx >= questions.length) return completeChapter();
+
+      // Show mid story after 5th question
+      if (currentIdx === 5 && scenes.mid) {
+        document.getElementById('play-screen').style.display = 'none';
+        document.getElementById('mid-scene').style.display = 'block';
+        document.getElementById('mid-text').textContent = scenes.mid;
+        return;
+      }
+
+      answered = false;
+      const q = questions[currentIdx];
+      document.getElementById('story-qnum').textContent = `Q${currentIdx + 1}/${questions.length}`;
+      document.getElementById('story-question').textContent = q.question;
+      document.getElementById('story-feedback').textContent = '';
+
+      const badge = document.getElementById('story-qtype-badge');
+      const imgBox = document.getElementById('story-image-box');
+      const img = document.getElementById('story-image');
+
+      if (q.qtype === 'truefalse') {
+        badge.style.display = 'block';
+        badge.textContent = '⚡ RAPID FIRE — TRUE / FALSE';
+        imgBox.style.display = 'none';
+      } else if (q.qtype === 'image' && q.image_url) {
+        badge.style.display = 'block';
+        badge.textContent = '🖼️ VISUAL QUESTION';
+        imgBox.style.display = 'block';
+        img.alt = 'Loading image...';
+        img.src = '';
+        imgBox.style.opacity = '0.5';
+
+        const apiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q.image_url)}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=400&format=json&origin=*`;
+        const tid = setTimeout(() => { imgBox.style.display = 'none'; badge.style.display = 'none'; }, 5000);
+        fetch(apiUrl).then(r => r.json()).then(d => {
+          clearTimeout(tid);
+          const pages = d && d.query && d.query.pages;
+          if (pages) {
+            const firstPage = Object.values(pages)[0];
+            if (firstPage && firstPage.thumbnail && firstPage.thumbnail.source) {
+              img.src = firstPage.thumbnail.source;
+              imgBox.style.opacity = '1';
+              return;
+            }
+          }
+          imgBox.style.display = 'none';
+          badge.style.display = 'none';
+        }).catch(() => {
+          clearTimeout(tid);
+          imgBox.style.display = 'none';
+          badge.style.display = 'none';
+        });
+      } else {
+        badge.style.display = 'none';
+        imgBox.style.display = 'none';
+        img.src = '';
+      }
+
+      const opts = document.getElementById('story-options');
+      opts.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        if (q.qtype === 'truefalse') {
+          btn.textContent = opt;
+          btn.style.textAlign = 'center';
+          btn.style.fontWeight = '800';
+        } else {
+          btn.textContent = `${String.fromCharCode(65+i)}) ${opt}`;
+        }
+        btn.onclick = () => submitStoryAnswer(i);
+        opts.appendChild(btn);
+      });
+
+      startStoryTimer();
+    }
+
+    function continueFromMid() {
+      document.getElementById('mid-scene').style.display = 'none';
+      document.getElementById('play-screen').style.display = 'block';
+      showQuestion();
+    }
+
+    function startStoryTimer() {
+      timeLeft = 20;
+      updateStoryTimer();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          clearInterval(timerInterval);
+          if (!answered) submitStoryAnswer(-1);
+        }
+        updateStoryTimer();
+      }, 100);
+    }
+
+    function updateStoryTimer() {
+      const sec = Math.ceil(timeLeft);
+      document.getElementById('story-timer').textContent = `⏱ ${sec}s`;
+      document.getElementById('story-progress').style.width = `${(timeLeft/20)*100}%`;
+    }
+
+    async function submitStoryAnswer(index) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerInterval);
+
+      const q = questions[currentIdx];
+      const res = await fetch('/api/story/submit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({chapter_id: currentChapter.id, question_id: q.id, answer: index})
+      });
+      const data = await res.json();
+
+      const btns = document.querySelectorAll('#story-options .option');
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === data.correct_index) b.classList.add('correct');
+        if (i === index && !data.correct) b.classList.add('wrong');
+      });
+
+      if (data.correct) {
+        if (typeof Sounds !== 'undefined') Sounds.correct();
+        const points = 100 + Math.floor(timeLeft * 5);
+        score += points;
+        correctCount++;
+        document.getElementById('story-feedback').textContent = `✅ Sahi! +${points} pts`;
+      } else {
+        if (typeof Sounds !== 'undefined') Sounds.wrong();
+        document.getElementById('story-feedback').textContent = '❌ Galat!';
+      }
+
+      setTimeout(() => { currentIdx++; showQuestion(); }, 1500);
+    }
+
+    async function completeChapter() {
+      document.getElementById('play-screen').style.display = 'none';
+      document.getElementById('complete-screen').style.display = 'block';
+      document.getElementById('complete-score').textContent = score;
+
+      // Ending scene
+      const endingText = scenes.end || 'Chapter complete!';
+      document.getElementById('complete-story').textContent = endingText;
+
+      // Ranking
+      let ranking = '';
+      if (correctCount >= 8) {
+        ranking = '🏆 HERO ENDING';
+      } else if (correctCount >= 5) {
+        ranking = '🎯 NEUTRAL ENDING';
+      } else {
+        ranking = '💀 FAILED ENDING';
+      }
+      document.getElementById('complete-ranking').textContent = ranking;
+
+      if (typeof Sounds !== 'undefined') Sounds.win();
+
+      await fetch('/api/story/complete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({chapter_id: currentChapter.id, score})
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

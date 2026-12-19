@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplayer — Quiz Arena</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=13">
+  <script src="/static/js/theme.js?v=13"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="hero-header">
+      <h1>MULTI<span>PLAYER</span></h1>
+      <p class="subtitle">Kahoot-style • Real-time Battle</p>
+    </div>
+
+    <div id="lobby-screen">
+      <div class="card">
+        <h3>👤 Logged in as</h3>
+        <p id="logged-name" style="font-size:1.15rem;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem"></p>
+        <button onclick="createRoom()">Create Room 🚀</button>
+        <div style="text-align:center;opacity:0.5;margin:0.5rem 0;font-size:0.85rem">— OR —</div>
+        <input id="room-code-input" placeholder="Room Code (6 chars)" style="text-transform:uppercase">
+        <button onclick="joinRoom()">Join Room 🔗</button>
+        <p id="lobby-msg" style="text-align:center;font-size:0.85rem;margin-top:0.4rem"></p>
+      </div>
+      <div style="text-align:center;margin-top:0.5rem"><a href="/">← Back Home</a></div>
+    </div>
+
+    <div id="room-screen" style="display:none">
+      <div class="card">
+        <h3>🎮 Room Code</h3>
+        <div id="room-code-display" style="font-family:'Orbitron',sans-serif;font-size:2.5rem;text-align:center;color:var(--yellow);letter-spacing:8px;margin:0.5rem 0"></div>
+        <p style="text-align:center;opacity:0.7;font-size:0.85rem">Dosto ko yeh code share karo</p>
+      </div>
+
+      <div class="card">
+        <h3>👥 Players</h3>
+        <ul id="players-list"></ul>
+      </div>
+
+      <div class="card" id="host-controls" style="display:none">
+        <h3>⚙️ Host Controls</h3>
+        <select id="mp-category">
+          <option value="GK">🌍 General Knowledge</option>
+          <option value="Coding">💻 Coding</option>
+        </select>
+        <select id="mp-difficulty">
+          <option value="easy">🟢 Easy (20s • 1x)</option>
+          <option value="medium" selected>🟡 Medium (15s • 1.5x)</option>
+          <option value="hard">🔴 Hard (10s • 2x)</option>
+          <option value="extreme">💀 Extreme (7s • 3x)</option>
+        </select>
+        <button onclick="startGame()">Start Game 🚀</button>
+      </div>
+
+      <div id="waiting-msg" class="card" style="display:none;text-align:center">
+        <p>⏳ Host ke start karne ka wait kar rahe hain...</p>
+      </div>
+    </div>
+
+    <div id="game-screen" style="display:none">
+      <div class="topbar">
+        <span id="mp-qnum">Q1/10</span>
+        <span id="mp-diff-badge" style="color:var(--yellow)">🎯 MEDIUM</span>
+        <span id="mp-timer">⏱ 15s</span>
+      </div>
+      <div class="progress"><div id="mp-progress"></div></div>
+
+      <div class="card">
+        <h2 id="mp-question">Loading...</h2>
+        <div id="mp-options" class="options"></div>
+        <p id="mp-feedback" class="feedback"></p>
+      </div>
+
+      <div class="card">
+        <h3>🏆 Live Scoreboard</h3>
+        <ul id="mp-scoreboard"></ul>
+      </div>
+    </div>
+
+    <div id="podium-screen" style="display:none;text-align:center">
+      <div class="card">
+        <h2 style="font-family:'Orbitron',sans-serif;color:var(--yellow);margin-bottom:1rem">🏆 WINNER 🏆</h2>
+        <div id="podium-list"></div>
+        <button onclick="location.href='/multiplayer'" style="margin-top:1rem">🔁 Play Again</button>
+        <div style="margin-top:0.5rem"><a href="/">← Back Home</a></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="/static/js/sounds.js?v=13"></script>
+  <script>
+    const socket = io(window.location.origin);
+    let myRoom = null;
+    let isHost = false;
+    let timerInterval = null;
+    let timeLeft = 15;
+    let maxTimer = 15;
+    let answered = false;
+    let scores = {};
+    let playerAvatars = {};
+    let playerColors = {};
+    let lastTickSec = -1;
+
+    const PALETTE = ['#FFC928', '#22c55e', '#2de2e6', '#ff4d4d', '#a855f7', '#f97316', '#3b82f6', '#ec4899'];
+
+    function getColorForPlayer(name) {
+      if (playerColors[name]) return playerColors[name];
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      const idx = Math.abs(hash) % PALETTE.length;
+      playerColors[name] = PALETTE[idx];
+      return playerColors[name];
+    }
+
+    function show(screenId) {
+      ['lobby-screen', 'room-screen', 'game-screen', 'podium-screen'].forEach(id => {
+        document.getElementById(id).style.display = id === screenId ? 'block' : 'none';
+      });
+    }
+
+    fetch('/api/auth/me').then(r => r.json()).then(d => {
+      if (d.logged_in) {
+        document.getElementById('logged-name').innerHTML = `<span style="font-size:1.6rem">${d.avatar}</span> <strong>${d.username}</strong>`;
+      }
+    });
+
+    function createRoom() {
+      Sounds.click();
+      socket.emit('create_room', {});
+    }
+
+    function joinRoom() {
+      const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+      if (!code) { alert('Room code daalo!'); return; }
+      Sounds.click();
+      socket.emit('join_room_event', {room: code});
+    }
+
+    socket.on('room_created', (data) => {
+      myRoom = data.room;
+      isHost = true;
+      Sounds.powerup();
+      document.getElementById('room-code-display').textContent = data.room;
+      document.getElementById('host-controls').style.display = 'block';
+      document.getElementById('waiting-msg').style.display = 'none';
+      updatePlayers(data.players);
+      show('room-screen');
+    });
+
+    socket.on('room_joined', (data) => {
+      myRoom = data.room;
+      Sounds.powerup();
+      document.getElementById('room-code-display').textContent = data.room;
+      document.getElementById('waiting-msg').style.display = 'block';
+      updatePlayers(data.players);
+      show('room-screen');
+    });
+
+    socket.on('player_list_update', (data) => updatePlayers(data.players));
+
+    function updatePlayers(players) {
+      const ul = document.getElementById('players-list');
+      ul.innerHTML = '';
+      players.forEach((p, i) => {
+        const color = getColorForPlayer(p.name);
+        scores[p.name] = p.score || 0;
+        if (p.avatar) playerAvatars[p.name] = p.avatar;
+        ul.innerHTML += `<li style="display:flex;align-items:center;gap:0.6rem">
+          <span style="width:14px;height:14px;border-radius:50%;background:${color};box-shadow:0 0 10px ${color};flex-shrink:0"></span>
+          <span style="font-size:1.1rem">${p.avatar || '🦊'}</span>
+          <strong style="color:${color}">${p.name}</strong>
+        </li>`;
+      });
+    }
+
+    function startGame() {
+      const cat = document.getElementById('mp-category').value;
+      const diff = document.getElementById('mp-difficulty').value;
+      socket.emit('start_multiplayer_game', {room: myRoom, category: cat, difficulty: diff});
+    }
+
+    socket.on('game_started', (data) => {
+      show('game-screen');
+      Sounds.go();
+      if (data.difficulty) {
+        maxTimer = data.difficulty.timer;
+        document.getElementById('mp-diff-badge').textContent = `🎯 ${data.difficulty.label}`;
+      }
+      renderQuestion(data);
+    });
+
+    socket.on('next_question', (data) => renderQuestion(data));
+
+    function renderQuestion(data) {
+      answered = false;
+      lastTickSec = -1;
+      document.getElementById('mp-qnum').textContent = `Q${data.qnum}/${data.total}`;
+      document.getElementById('mp-question').textContent = data.question;
+      document.getElementById('mp-feedback').textContent = '';
+
+      const opts = document.getElementById('mp-options');
+      opts.innerHTML = '';
+      data.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = `${String.fromCharCode(65+i)}) ${opt}`;
+        btn.onclick = () => submitMPAnswer(i);
+        opts.appendChild(btn);
+      });
+
+      startMPTimer();
+      updateScoreboard();
+    }
+
+    function startMPTimer() {
+      timeLeft = maxTimer;
+      lastTickSec = -1;
+      document.getElementById('mp-timer').textContent = `⏱ ${maxTimer}s`;
+      document.getElementById('mp-timer').classList.remove('danger');
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          clearInterval(timerInterval);
+          if (!answered) submitMPAnswer(-1);
+        }
+        const sec = Math.ceil(timeLeft);
+        document.getElementById('mp-timer').textContent = `⏱ ${sec}s`;
+        document.getElementById('mp-progress').style.width = `${(timeLeft/maxTimer)*100}%`;
+
+        if (sec <= 5 && sec > 0) document.getElementById('mp-timer').classList.add('danger');
+        else document.getElementById('mp-timer').classList.remove('danger');
+
+        if (sec !== lastTickSec && sec <= 5 && sec > 0) {
+          lastTickSec = sec;
+          if (sec <= 3) Sounds.dangerTick(); else Sounds.tick();
+        }
+      }, 100);
+    }
+
+    function submitMPAnswer(index) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerInterval);
+      Sounds.click();
+      socket.emit('submit_multiplayer_answer', {
+        room: myRoom, answer: index, time_left: timeLeft
+      });
+      const btns = document.querySelectorAll('#mp-options .option');
+      btns.forEach(b => b.disabled = true);
+    }
+
+    socket.on('answer_result', (data) => {
+      const btns = document.querySelectorAll('#mp-options .option');
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === data.correct_index) b.classList.add('correct');
+      });
+      document.getElementById('mp-timer').classList.remove('danger');
+
+      if (data.correct) {
+        Sounds.correct();
+        document.getElementById('mp-feedback').textContent = `✅ Sahi! +${data.points} pts`;
+      } else {
+        Sounds.wrong();
+        document.getElementById('mp-feedback').textContent = '❌ Galat!';
+      }
+    });
+
+    function updateScoreboard() {
+      const ul = document.getElementById('mp-scoreboard');
+      if (!ul) return;
+      ul.innerHTML = '';
+      const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      sorted.forEach(([name, sc], i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
+        const color = getColorForPlayer(name);
+        const avatar = playerAvatars[name] || '🦊';
+        ul.innerHTML += `<li style="display:flex;align-items:center;gap:0.5rem">
+          <span>${medal}</span>
+          <span style="width:12px;height:12px;border-radius:50%;background:${color};box-shadow:0 0 8px ${color};flex-shrink:0"></span>
+          <span style="font-size:1.1rem">${avatar}</span>
+          <strong style="color:${color}">${name}</strong> — ${sc} pts
+        </li>`;
+      });
+    }
+
+    socket.on('game_over', (data) => {
+      clearInterval(timerInterval);
+      show('podium-screen');
+      Sounds.win();
+      const list = document.getElementById('podium-list');
+      list.innerHTML = '';
+      data.podium.forEach((p, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
+        const color = getColorForPlayer(p.name);
+        const avatar = p.avatar || '🦊';
+        const style = i === 0 ? 'font-size:1.4rem;text-shadow:0 0 20px var(--yellow-glow);' : '';
+        list.innerHTML += `<div style="padding:0.8rem;${style}margin:0.4rem 0;border-bottom:1px solid var(--border);color:${color};font-weight:700">
+          ${medal} ${avatar} ${p.name} — ${p.score} pts
+        </div>`;
+      });
+    });
+
+    socket.on('error_msg', (data) => {
+      const msg = document.getElementById('lobby-msg');
+      if (msg) msg.textContent = '❌ ' + data.msg;
+    });
+  </script>
+</body>
+</html>

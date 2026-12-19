@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stats — Quiz Arena</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=16">
+  <script src="/static/js/theme.js?v=16"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <span>📊 WEAKNESS REPORT</span>
+      <button type="button" class="exit-btn" onclick="location.href='/'">🚪 Exit</button>
+    </div>
+
+    <div class="hero-header">
+      <h1>YOUR <span>STATS</span></h1>
+      <p class="subtitle">Track your progress</p>
+    </div>
+
+    <div class="card" style="text-align:center">
+      <p style="font-size:0.8rem;opacity:0.65;text-transform:uppercase;letter-spacing:2px">Overall Accuracy</p>
+      <p id="overall-acc" style="font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;color:var(--yellow);margin:0.5rem 0">—</p>
+      <p id="overall-meta" style="font-size:0.9rem;opacity:0.75"></p>
+    </div>
+
+    <div id="weakness-box" class="card" style="display:none;border-color:rgba(255,77,77,0.5)">
+      <h3 style="color:var(--red)">⚠️ Weakest Area</h3>
+      <p id="weak-text" style="font-size:0.95rem;margin-bottom:0.8rem"></p>
+      <button onclick="practiceWeak()">🎯 Practice Weak Topic</button>
+    </div>
+
+    <div id="strong-box" class="card" style="display:none;border-color:rgba(34,197,94,0.5)">
+      <h3 style="color:var(--green)">✅ Strongest Area</h3>
+      <p id="strong-text" style="font-size:0.95rem"></p>
+    </div>
+
+    <div class="card">
+      <h3>📈 Category Breakdown</h3>
+      <div id="cat-list"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:1rem"><a href="/">← Back Home</a></div>
+  </div>
+
+  <script src="/static/js/sounds.js?v=16"></script>
+  <script>
+    async function loadStats() {
+      const res = await fetch('/api/stats');
+      const data = await res.json();
+
+      document.getElementById('overall-acc').textContent = data.overall_accuracy + '%';
+      document.getElementById('overall-meta').textContent = `${data.total_correct} correct out of ${data.total_attempts} attempts`;
+
+      if (data.weakest) {
+        document.getElementById('weakness-box').style.display = 'block';
+        document.getElementById('weak-text').innerHTML =
+          `Tum <strong>${data.weakest.category}</strong> me weak ho — accuracy sirf <strong>${data.weakest.accuracy}%</strong> (${data.weakest.correct}/${data.weakest.total}).`;
+        window._weakCategory = data.weakest.category;
+      }
+
+      if (data.strongest) {
+        document.getElementById('strong-box').style.display = 'block';
+        document.getElementById('strong-text').innerHTML =
+          `<strong>${data.strongest.category}</strong> me tum strong ho — accuracy <strong>${data.strongest.accuracy}%</strong> (${data.strongest.correct}/${data.strongest.total}).`;
+      }
+
+      const catList = document.getElementById('cat-list');
+      if (!data.categories.length) {
+        catList.innerHTML = '<p style="opacity:0.6;font-size:0.9rem">Abhi koi data nahi. Kuch quizzes khelo!</p>';
+        return;
+      }
+
+      data.categories.forEach(c => {
+        const color = c.accuracy >= 70 ? 'var(--green)' : c.accuracy >= 40 ? 'var(--yellow)' : 'var(--red)';
+        catList.innerHTML += `
+          <div style="margin-bottom:1rem">
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:0.3rem">
+              <strong>${c.category}</strong>
+              <span style="color:${color};font-weight:700">${c.accuracy}% (${c.correct}/${c.total})</span>
+            </div>
+            <div style="height:8px;background:rgba(242,244,241,0.1);border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:${c.accuracy}%;background:${color};transition:width 0.4s;border-radius:4px"></div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function practiceWeak() {
+      const cat = window._weakCategory;
+      if (!cat) return;
+      if (typeof Sounds !== 'undefined') Sounds.click();
+
+      // If weak category is GK/Coding — direct quiz; otherwise generate AI quiz
+      if (cat === 'GK' || cat === 'Coding') {
+        window.location.href = `/quiz?category=${cat}&difficulty=medium`;
+      } else {
+        const status = document.createElement('p');
+        status.textContent = '⏳ Generating practice quiz for you...';
+        status.style.cssText = 'margin-top:0.5rem;font-size:0.85rem;color:var(--yellow)';
+        document.getElementById('weakness-box').appendChild(status);
+
+        try {
+          const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              topic: cat, count: 10, category: 'AI', difficulty: 'medium', language: 'en'
+            })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            window.location.href = '/quiz?category=AI&difficulty=medium';
+          } else {
+            status.textContent = '❌ Error: ' + data.error;
+          }
+        } catch (err) {
+          status.textContent = '❌ Error: ' + err.message;
+        }
+      }
+    }
+
+    loadStats();
+  </script>
+</body>
+</html>

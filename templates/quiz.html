@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Arena — Live Mission</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=16">
+  <script src="/static/js/theme.js?v=16"></script>
+</head>
+<body>
+
+  <div id="ready-overlay">
+    <div class="ready-text">GET READY</div>
+    <div class="ready-count" id="ready-count">3</div>
+  </div>
+
+  <canvas id="confetti-canvas" style="position:fixed;inset:0;pointer-events:none;z-index:998;display:none;"></canvas>
+
+  <div class="container">
+    <div class="topbar">
+      <span id="qnum">Q1/10</span>
+      <span id="streak-badge">🔥 STREAK x0</span>
+      <span id="timer">⏱ 15s</span>
+      <button type="button" class="exit-btn" onclick="confirmExit()">🚪 Exit</button>
+    </div>
+    <div class="progress"><div id="progress-bar"></div></div>
+
+    <div class="card" id="quiz-card">
+      <div id="qtype-badge" style="display:none;font-size:0.72rem;letter-spacing:1.5px;color:var(--yellow);text-transform:uppercase;margin-bottom:0.5rem;font-weight:700"></div>
+      <div id="image-box" style="display:none;margin-bottom:0.9rem;text-align:center">
+        <img id="question-image" src="" alt="Question image" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--border)">
+      </div>
+      <h2 id="question">Loading...</h2>
+      <div id="options" class="options"></div>
+      <p id="feedback" class="feedback"></p>
+
+      <div class="powerups">
+        <button type="button" id="pu-5050" onclick="usePowerup('5050')">✂️ 50-50 (1)</button>
+        <button type="button" id="pu-freeze" onclick="usePowerup('freeze')">❄️ Freeze (1)</button>
+        <button type="button" id="pu-double" onclick="usePowerup('double')">💰 2x (1)</button>
+      </div>
+    </div>
+
+    <div class="card" id="result-card" style="display:none;text-align:center">
+      <h2 style="font-family:'Orbitron',sans-serif;margin-bottom:0.6rem;font-size:1.3rem;color:var(--yellow)">MISSION COMPLETE!</h2>
+      <div id="result-badge" style="font-family:'Orbitron',sans-serif;font-size:1.1rem;margin-bottom:0.6rem;color:var(--yellow)"></div>
+      <p style="font-size:0.8rem;opacity:0.65;text-transform:uppercase;letter-spacing:2px">Final Score</p>
+      <p id="final-score" style="margin:0.4rem 0 1rem">0</p>
+      <button onclick="saveScore()">💾 Save Score</button>
+      <button onclick="showReview()" style="background:transparent;border:1px solid var(--yellow);color:var(--yellow);margin-top:0.2rem">📝 Review Answers</button>
+      <button onclick="generateShareCard()" style="background:transparent;border:1px solid var(--yellow);color:var(--yellow);margin-top:0.2rem">📤 Share Result Card</button>
+      <div id="share-card-box" style="display:none;margin-top:1rem">
+        <canvas id="share-canvas" style="width:100%;max-width:340px;border-radius:14px;border:1px solid var(--border)"></canvas>
+        <button onclick="downloadShareCard()" style="margin-top:0.5rem">💾 Download PNG</button>
+        <button onclick="nativeShareCard()" style="background:transparent;border:1px solid var(--yellow);color:var(--yellow)">📲 Share</button>
+      </div>
+      <div style="margin-top:0.5rem"><a href="/">← Back to Terminal</a></div>
+    </div>
+
+    <div class="card" id="review-card" style="display:none">
+      <h3>📝 Answer Review</h3>
+      <div id="review-list"></div>
+      <button onclick="hideReview()" style="margin-top:1rem">← Back to Result</button>
+    </div>
+  </div>
+
+  <div id="exit-modal" class="modal-overlay" style="display:none">
+    <div class="modal-box">
+      <h3>🚪 Abort Mission?</h3>
+      <p id="exit-msg">Pakka bahar nikalna hai? Progress save nahi hoga.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeExitModal()">Cancel</button>
+        <button class="btn-confirm" onclick="doExit()">Haan, Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORY = "{{ category }}";
+    const DIFFICULTY = "{{ difficulty }}";
+    const BLIND = {{ 'true' if blind else 'false' }};
+  </script>
+  <script src="/static/js/sounds.js?v=16"></script>
+  <script src="/static/js/game.js?v=16"></script>
+</body>
+</html>

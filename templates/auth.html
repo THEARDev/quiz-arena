@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Quiz Arena</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=13">
+  <script src="/static/js/theme.js?v=13"></script>
+</head>
+<body>
+  <div class="container" style="max-width:480px">
+    <div class="hero-header">
+      <h1>QUIZ <span>ARENA</span></h1>
+      <p class="subtitle">Enter the Arena</p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;gap:0.5rem;margin-bottom:1.2rem">
+        <button id="tab-login" onclick="switchTab('login')" style="margin-bottom:0">Login</button>
+        <button id="tab-register" onclick="switchTab('register')" style="margin-bottom:0;background:transparent;border:1px solid var(--yellow);color:var(--yellow)">Register</button>
+      </div>
+
+      <label>Username</label>
+      <input id="username" placeholder="e.g. rahul123">
+
+      <label>Password</label>
+      <input id="password" type="password" placeholder="Min 4 chars">
+
+      <div id="avatar-section" style="display:none;margin-top:0.5rem">
+        <label>Choose Your Avatar</label>
+        <div id="avatar-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.4rem;margin-bottom:0.8rem"></div>
+      </div>
+
+      <button id="submit-btn" onclick="submitAuth()">Login 🚀</button>
+      <p id="auth-msg" style="text-align:center;font-size:0.9rem;margin-top:0.6rem"></p>
+    </div>
+  </div>
+
+  <script src="/static/js/sounds.js?v=13"></script>
+  <script>
+    let mode = 'login';
+    let selectedAvatar = '🦊';
+    const AVATARS = ['🦊', '🐯', '🚀', '🧠', '👾', '🐉', '🦁', '🐼', '🦄', '⚡', '🔥', '🎯', '🐺', '🦉'];
+
+    function renderAvatars() {
+      const grid = document.getElementById('avatar-grid');
+      grid.innerHTML = '';
+      AVATARS.forEach(a => {
+        const btn = document.createElement('button');
+        btn.textContent = a;
+        btn.style.cssText = `
+          padding: 0.5rem; font-size: 1.4rem; margin: 0;
+          background: ${a === selectedAvatar ? 'rgba(255,201,40,0.25)' : 'rgba(242,244,241,0.06)'};
+          border: 2px solid ${a === selectedAvatar ? 'var(--yellow)' : 'transparent'};
+          border-radius: 8px; cursor: pointer;
+        `;
+        btn.onclick = () => {
+          selectedAvatar = a;
+          if (typeof Sounds !== 'undefined') Sounds.click();
+          renderAvatars();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function switchTab(m) {
+      mode = m;
+      const loginBtn = document.getElementById('tab-login');
+      const regBtn = document.getElementById('tab-register');
+      const avatarSec = document.getElementById('avatar-section');
+      const submitBtn = document.getElementById('submit-btn');
+      const msg = document.getElementById('auth-msg');
+      msg.textContent = '';
+
+      if (m === 'login') {
+        loginBtn.style.background = 'var(--yellow)';
+        loginBtn.style.color = 'var(--bg-deep)';
+        loginBtn.style.border = 'none';
+        regBtn.style.background = 'transparent';
+        regBtn.style.color = 'var(--yellow)';
+        regBtn.style.border = '1px solid var(--yellow)';
+        avatarSec.style.display = 'none';
+        submitBtn.textContent = 'Login 🚀';
+      } else {
+        regBtn.style.background = 'var(--yellow)';
+        regBtn.style.color = 'var(--bg-deep)';
+        regBtn.style.border = 'none';
+        loginBtn.style.background = 'transparent';
+        loginBtn.style.color = 'var(--yellow)';
+        loginBtn.style.border = '1px solid var(--yellow)';
+        avatarSec.style.display = 'block';
+        submitBtn.textContent = 'Create Account 🎉';
+        renderAvatars();
+      }
+      if (typeof Sounds !== 'undefined') Sounds.click();
+    }
+
+    async function submitAuth() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const msg = document.getElementById('auth-msg');
+
+      if (!username || !password) { msg.textContent = '❌ Username aur password dono bharo!'; return; }
+
+      const url = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const body = mode === 'login'
+        ? {username, password}
+        : {username, password, avatar: selectedAvatar};
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!data.ok) { msg.textContent = '❌ ' + data.error; return; }
+        if (typeof Sounds !== 'undefined') Sounds.powerup();
+        window.location.href = '/';
+      } catch (err) {
+        msg.textContent = '❌ Error: ' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>

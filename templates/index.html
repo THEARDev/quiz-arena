@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Arena</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=17">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#FFC928">
+  <script src="/static/js/theme.js?v=17"></script>
+</head>
+<body>
+
+  <div id="boot-screen" onclick="startBoot()" style="cursor:pointer">
+    <div class="boot-logo">QUIZ ARENA</div>
+    <div class="boot-sub">CYBER TRIVIA TERMINAL</div>
+    <div id="boot-prompt" style="color:var(--yellow);font-family:'Space Grotesk',sans-serif;font-size:0.9rem;letter-spacing:2px;margin-bottom:1.5rem;animation:blink 1.2s infinite">👆 CLICK TO START</div>
+    <div class="boot-bar-wrap" style="display:none" id="boot-bar-wrap"><div class="boot-bar"></div></div>
+    <div class="boot-terminal" id="boot-text" style="display:none">> INITIALIZING CORE...</div>
+  </div>
+
+  <div class="container" style="max-width:780px">
+    <!-- TOP BAR -->
+    <div class="top-dashboard" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.9rem;gap:0.6rem;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:0.7rem;background:rgba(18,19,22,0.75);padding:0.5rem 0.9rem;border-radius:12px;border:1px solid var(--border)">
+        <span style="font-size:1.6rem">{{ user.avatar }}</span>
+        <div>
+          <div style="font-weight:700;font-size:0.9rem">{{ user.username }}</div>
+          <div style="font-size:0.66rem;opacity:0.6;text-transform:uppercase;letter-spacing:1px">Challenger</div>
+        </div>
+      </div>
+
+      <div class="theme-switcher" style="margin:0;padding:0.4rem 0.7rem">
+        <button class="theme-dot" data-theme="sunshine" onclick="ThemeSwitcher.apply('sunshine')" title="Sunshine"></button>
+        <button class="theme-dot" data-theme="cyberpunk" onclick="ThemeSwitcher.apply('cyberpunk')" title="Cyberpunk"></button>
+        <button class="theme-dot" data-theme="forest" onclick="ThemeSwitcher.apply('forest')" title="Forest"></button>
+        <button class="theme-dot" data-theme="crimson" onclick="ThemeSwitcher.apply('crimson')" title="Crimson"></button>
+      </div>
+
+      <button onclick="logout()" style="width:auto;margin:0;padding:0.5rem 0.8rem;background:transparent;border:1px solid rgba(255,77,77,0.5);color:var(--pearl);font-size:0.75rem">🚪 Logout</button>
+    </div>
+
+    <!-- LIVE TICKER -->
+    <div class="live-ticker">
+      <div class="live-dot"></div>
+      <div class="ticker-track">
+        ⚡ AI ONLINE &nbsp;•&nbsp; 🔥 SPEED BONUS &nbsp;•&nbsp; 🎮 MULTIPLAYER &nbsp;•&nbsp; 👹 BOSS BATTLE &nbsp;•&nbsp; 📖 STORY MODE &nbsp;•&nbsp; 📊 WEAKNESS REPORT &nbsp;•&nbsp; ⚡ AI ONLINE &nbsp;•&nbsp; 🔥 SPEED BONUS &nbsp;•&nbsp; 🎮 MULTIPLAYER &nbsp;•&nbsp; 👹 BOSS BATTLE &nbsp;•&nbsp; 📖 STORY MODE &nbsp;•&nbsp; 📊 WEAKNESS REPORT &nbsp;•&nbsp;
+      </div>
+    </div>
+
+    <!-- HERO -->
+    <div class="hero-header" style="margin-bottom:1.3rem">
+      <h1 style="font-size:2.4rem">QUIZ <span>ARENA</span></h1>
+      <p class="subtitle">Speed • Accuracy • Domination</p>
+    </div>
+
+    <!-- QUICK MODES 2x2 GRID -->
+    <div class="quick-modes" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.2rem">
+      <a href="#solo-section" onclick="scrollToSection('solo-section'); return false;" style="text-decoration:none;background:linear-gradient(135deg,rgba(255,201,40,0.15),rgba(255,201,40,0.05));border:1px solid rgba(255,201,40,0.4);border-radius:14px;padding:0.9rem 0.6rem;text-align:center;color:var(--pearl);transition:all 0.2s">
+        <div style="font-size:1.6rem">🎮</div>
+        <div style="font-size:0.72rem;font-weight:700;margin-top:0.3rem">SOLO</div>
+      </a>
+      <a href="#ai-section" onclick="scrollToSection('ai-section'); return false;" style="text-decoration:none;background:linear-gradient(135deg,rgba(45,226,230,0.15),rgba(45,226,230,0.05));border:1px solid rgba(45,226,230,0.4);border-radius:14px;padding:0.9rem 0.6rem;text-align:center;color:var(--pearl);transition:all 0.2s">
+        <div style="font-size:1.6rem">🤖</div>
+        <div style="font-size:0.72rem;font-weight:700;margin-top:0.3rem">AI GEN</div>
+      </a>
+      <a href="/boss" style="text-decoration:none;background:linear-gradient(135deg,rgba(255,77,77,0.15),rgba(255,77,77,0.05));border:1px solid rgba(255,77,77,0.4);border-radius:14px;padding:0.9rem 0.6rem;text-align:center;color:var(--pearl);transition:all 0.2s">
+        <div style="font-size:1.6rem">👹</div>
+        <div style="font-size:0.72rem;font-weight:700;margin-top:0.3rem">BOSS</div>
+      </a>
+      <a href="/story" style="text-decoration:none;background:linear-gradient(135deg,rgba(168,85,247,0.15),rgba(168,85,247,0.05));border:1px solid rgba(168,85,247,0.4);border-radius:14px;padding:0.9rem 0.6rem;text-align:center;color:var(--pearl);transition:all 0.2s">
+        <div style="font-size:1.6rem">📖</div>
+        <div style="font-size:0.72rem;font-weight:700;margin-top:0.3rem">STORY</div>
+      </a>
+    </div>
+
+    <!-- SOLO + HUD ROW -->
+    <div class="bento-grid" style="margin-bottom:1rem" id="solo-section">
+      <div class="card" style="margin-bottom:0">
+        <h3>🎮 Launch Mission</h3>
+        <label>Select Category</label>
+        <select id="category">
+          <option value="GK">🌍 General Knowledge</option>
+          <option value="Coding">💻 Coding</option>
+        </select>
+        <label>Select Difficulty</label>
+        <select id="difficulty">
+          <option value="easy">🟢 Easy (20s • 1x)</option>
+          <option value="medium" selected>🟡 Medium (15s • 1.5x)</option>
+          <option value="hard">🔴 Hard (10s • 2x)</option>
+          <option value="extreme">💀 Extreme (7s • 3x)</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;text-transform:none;letter-spacing:0;font-size:0.82rem;margin-top:0.2rem">
+          <input type="checkbox" id="blind-mode" style="width:auto;margin:0;accent-color:var(--yellow)">
+          🙈 Blind Mode
+        </label>
+        <button onclick="startGame()" style="margin-top:0.5rem">Start Solo Quiz 🚀</button>
+        <a href="/multiplayer" class="mp-link">🎮 Multiplayer Battle →</a>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <h3>📡 System HUD</h3>
+        <div class="stat-box">
+          <div class="stat-item">
+            <span class="stat-label">Mode</span>
+            <span class="stat-val">ARCADE</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Questions</span>
+            <span class="stat-val">10 / RUN</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Power-ups</span>
+            <span class="stat-val">3 READY</span>
+          </div>
+          <a href="/stats" class="mp-link" style="margin-top:0.6rem;padding:0.6rem;font-size:0.82rem">📊 Weakness Report →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI GENERATOR FULL -->
+    <div class="card" id="ai-section" style="margin-bottom:1rem">
+      <h3>🤖 AI Question Generator</h3>
+      <input id="ai-topic" placeholder="Topic likho... (e.g. Indian History, Marvel, Space)">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem">
+        <div>
+          <label>Difficulty</label>
+          <select id="ai-difficulty">
+            <option value="easy">🟢 Easy</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="hard">🔴 Hard</option>
+            <option value="extreme">💀 Extreme</option>
+          </select>
+        </div>
+        <div>
+          <label>Language</label>
+          <select id="ai-language">
+            <option value="en">🇬🇧 English</option>
+            <option value="hi">🇮🇳 हिंदी</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;text-transform:none;letter-spacing:0;font-size:0.82rem;margin-top:0.2rem">
+        <input type="checkbox" id="ai-blind-mode" style="width:auto;margin:0;accent-color:var(--yellow)">
+        🙈 Blind Mode
+      </label>
+      <button onclick="generateAI()" style="margin-top:0.5rem">Generate & Play ⚡</button>
+      <p id="ai-status" style="font-size:0.82rem;opacity:0.8;margin-top:0.4rem;text-align:center"></p>
+    </div>
+
+    <!-- ACCORDION: CUSTOM + LEADERBOARD -->
+    <div class="accordion" style="margin-bottom:0.8rem">
+      <div class="accordion-header" onclick="toggleAccordion('custom-body', this)" style="display:flex;justify-content:space-between;align-items:center;padding:1rem 1.2rem;background:rgba(18,19,22,0.7);border:1px solid var(--border);border-radius:14px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--yellow);letter-spacing:1px;font-size:0.92rem;text-transform:uppercase">
+        <span>✍️ Custom Quiz Creator</span>
+        <span id="custom-arrow" style="transition:transform 0.2s">▾</span>
+      </div>
+      <div id="custom-body" style="display:none;padding:1rem 1.2rem;background:rgba(18,19,22,0.5);border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;margin-top:-2px">
+        <p style="font-size:0.85rem;opacity:0.75;margin-bottom:0.8rem">Apne questions banao, share link se dosto ko khelao!</p>
+        <a href="/creator" class="mp-link" style="margin-bottom:0.6rem">✍️ Create Custom Quiz →</a>
+        <label>Ya Code se Join karo</label>
+        <input id="custom-code-input" placeholder="6-char quiz code" style="text-transform:uppercase">
+        <button onclick="joinCustom()">🔗 Play Custom Quiz</button>
+      </div>
+    </div>
+
+    <div class="accordion" style="margin-bottom:1rem">
+      <div class="accordion-header" onclick="toggleAccordion('lb-body', this)" style="display:flex;justify-content:space-between;align-items:center;padding:1rem 1.2rem;background:rgba(18,19,22,0.7);border:1px solid var(--border);border-radius:14px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--yellow);letter-spacing:1px;font-size:0.92rem;text-transform:uppercase">
+        <span>🏆 Hall of Fame</span>
+        <span id="lb-arrow" style="transition:transform 0.2s">▾</span>
+      </div>
+      <div id="lb-body" style="display:none;padding:1rem 1.2rem;background:rgba(18,19,22,0.5);border:1px solid var(--border);border-top:none;border-radius:0 0 14px 14px;margin-top:-2px">
+        <ul id="leaderboard"></ul>
+      </div>
+    </div>
+
+    <!-- PWA INSTALL BUTTON -->
+    <button id="install-btn" onclick="installPWA()" style="display:none;background:transparent;border:1px solid var(--yellow);color:var(--yellow);margin-bottom:1rem">
+      📱 Install Quiz Arena as App
+    </button>
+
+    <!-- FOOTER -->
+    <div style="text-align:center;opacity:0.4;font-size:0.72rem;letter-spacing:2px;text-transform:uppercase;margin-top:1rem">
+      Quiz Arena • AI-Powered Trivia Terminal
+    </div>
+  </div>
+
+  <script src="/static/js/sounds.js?v=17"></script>
+  <script>
+    let bootStarted = false;
+
+    function startBoot() {
+      if (bootStarted) return;
+      bootStarted = true;
+      localStorage.setItem('quizBootSeen', '1');
+      if (typeof Sounds !== 'undefined') Sounds.intro();
+      document.getElementById('boot-prompt').style.display = 'none';
+      document.getElementById('boot-bar-wrap').style.display = 'block';
+      const bootEl = document.getElementById('boot-text');
+      bootEl.style.display = 'block';
+      const bootTexts = [
+        "> INITIALIZING CORE...",
+        "> LOADING QUESTION ENGINE...",
+        "> CONNECTING GROQ AI...",
+        "> SYSTEM READY!"
+      ];
+      let bootIdx = 0;
+      bootEl.textContent = bootTexts[0];
+      const bootTimer = setInterval(() => {
+        bootIdx++;
+        if (bootIdx < bootTexts.length) bootEl.textContent = bootTexts[bootIdx];
+      }, 450);
+      setTimeout(() => {
+        clearInterval(bootTimer);
+        document.getElementById('boot-screen').classList.add('hidden');
+      }, 2000);
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', {method: 'POST'});
+      window.location.href = '/login';
+    }
+
+    function startGame() {
+      if (typeof Sounds !== 'undefined') Sounds.click();
+      const cat = document.getElementById('category').value;
+      const diff = document.getElementById('difficulty').value;
+      const blind = document.getElementById('blind-mode').checked ? '1' : '0';
+      window.location.href = `/quiz?category=${cat}&difficulty=${diff}&blind=${blind}`;
+    }
+
+    async function generateAI() {
+      const topic = document.getElementById('ai-topic').value.trim();
+      const diff = document.getElementById('ai-difficulty').value;
+      const lang = document.getElementById('ai-language').value;
+      const blind = document.getElementById('ai-blind-mode').checked ? '1' : '0';
+      if (!topic) { alert('Topic likho bhai!'); return; }
+      if (typeof Sounds !== 'undefined') Sounds.click();
+
+      const status = document.getElementById('ai-status');
+      status.textContent = '⏳ Generating questions... (10-15 sec)';
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({topic, count: 10, category: 'AI', difficulty: diff, language: lang})
+        });
+        const data = await res.json();
+        if (!data.ok) { status.textContent = '❌ Error: ' + data.error; return; }
+        status.textContent = `✅ ${data.count} new questions ready! Launching...`;
+        if (typeof Sounds !== 'undefined') Sounds.powerup();
+        setTimeout(() => window.location.href = `/quiz?category=AI&difficulty=${diff}&blind=${blind}`, 600);
+      } catch (err) {
+        status.textContent = '❌ Error: ' + err.message;
+      }
+    }
+
+    function joinCustom() {
+      const code = document.getElementById('custom-code-input').value.trim().toUpperCase();
+      if (!code) { alert('Code daalo bhai!'); return; }
+      if (typeof Sounds !== 'undefined') Sounds.click();
+      window.location.href = `/custom/${code}`;
+    }
+
+    function toggleAccordion(bodyId, headerEl) {
+      const body = document.getElementById(bodyId);
+      const arrow = headerEl.querySelector('span:last-child');
+      const isOpen = body.style.display !== 'none';
+      body.style.display = isOpen ? 'none' : 'block';
+      arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+      if (typeof Sounds !== 'undefined') Sounds.click();
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
+      if (typeof Sounds !== 'undefined') Sounds.click();
+    }
+
+    fetch('/api/leaderboard').then(r => r.json()).then(data => {
+      const ul = document.getElementById('leaderboard');
+      if (!data.length) {
+        ul.innerHTML = '<li style="opacity:0.6">Abhi koi score nahi 😴 — Pehla ban ke dikhao!</li>';
+        return;
+      }
+      data.forEach((s, i) => {
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
+        const badge = s.badge ? `<span style="font-size:0.8rem;color:var(--yellow);margin-left:0.3rem">${s.badge}</span>` : '';
+        ul.innerHTML += `<li>${medal} ${s.avatar || '🦊'} <strong>${s.username}</strong> — ${s.score} pts <span style="opacity:0.6;font-size:0.85rem">(${s.category})</span> ${badge}</li>`;
+      });
+    });
+
+    // PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('install-btn');
+      if (btn) btn.style.display = 'block';
+    });
+    function installPWA() {
+      if (!deferredPrompt) {
+        alert('App install option abhi available nahi hai. Chrome/Edge me address bar me "Install" icon dekho!');
+        return;
+      }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then((choice) => {
+        if (choice.outcome === 'accepted') {
+          document.getElementById('install-btn').style.display = 'none';
+        }
+        deferredPrompt = null;
+      });
+    }
+  </script>
+</body>
+</html>

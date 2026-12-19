@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Quiz Creator — Quiz Arena</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=13">
+  <script src="/static/js/theme.js?v=13"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="hero-header">
+      <h1>QUIZ <span>CREATOR</span></h1>
+      <p class="subtitle">Apne questions banao • Share link se dost khelein</p>
+    </div>
+
+    <div class="card">
+      <h3>✍️ Quiz Info</h3>
+      <label>Quiz Title</label>
+      <input id="quiz-title" placeholder="e.g. My Friends Trivia">
+      <label>Difficulty</label>
+      <select id="quiz-difficulty">
+        <option value="easy">🟢 Easy (20s)</option>
+        <option value="medium" selected>🟡 Medium (15s)</option>
+        <option value="hard">🔴 Hard (10s)</option>
+        <option value="extreme">💀 Extreme (7s)</option>
+      </select>
+    </div>
+
+    <div id="questions-container"></div>
+
+    <div class="card">
+      <button onclick="addQuestion()">➕ Add Another Question</button>
+      <button onclick="createCustomQuiz()" style="margin-top:0.3rem">🚀 Create Quiz & Get Link</button>
+      <p id="creator-status" style="text-align:center;font-size:0.9rem;margin-top:0.6rem"></p>
+      <div id="share-box" style="display:none;margin-top:1rem;text-align:center"></div>
+      <div style="text-align:center;margin-top:0.8rem"><a href="/">← Back Home</a></div>
+    </div>
+  </div>
+
+  <script src="/static/js/sounds.js?v=13"></script>
+  <script>
+    let qCounter = 0;
+
+    function addQuestion() {
+      qCounter++;
+      const id = qCounter;
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.id = `q-card-${id}`;
+      div.innerHTML = `
+        <h3>Question ${id} <button onclick="removeQuestion(${id})" style="width:auto;padding:0.2rem 0.6rem;background:#ef4444;color:#fff;font-size:0.75rem;margin:0">✕</button></h3>
+        <input id="q-${id}-text" placeholder="Question text">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+          <input id="q-${id}-a" placeholder="Option A">
+          <input id="q-${id}-b" placeholder="Option B">
+          <input id="q-${id}-c" placeholder="Option C">
+          <input id="q-${id}-d" placeholder="Option D">
+        </div>
+        <label>Correct Option</label>
+        <select id="q-${id}-correct">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      `;
+      document.getElementById('questions-container').appendChild(div);
+    }
+
+    function removeQuestion(id) {
+      const el = document.getElementById(`q-card-${id}`);
+      if (el) el.remove();
+    }
+
+    async function createCustomQuiz() {
+      const title = document.getElementById('quiz-title').value.trim() || 'My Custom Quiz';
+      const difficulty = document.getElementById('quiz-difficulty').value;
+
+      const cards = document.querySelectorAll('#questions-container .card');
+      const questions = [];
+      cards.forEach(card => {
+        const m = card.id.match(/q-card-(\d+)/);
+        if (!m) return;
+        const id = m[1];
+        const qtext = document.getElementById(`q-${id}-text`).value.trim();
+        const opts = [
+          document.getElementById(`q-${id}-a`).value.trim(),
+          document.getElementById(`q-${id}-b`).value.trim(),
+          document.getElementById(`q-${id}-c`).value.trim(),
+          document.getElementById(`q-${id}-d`).value.trim()
+        ];
+        const correct = parseInt(document.getElementById(`q-${id}-correct`).value, 10);
+        if (!qtext || opts.some(o => !o)) return;
+        questions.push({question: qtext, options: opts, correct, qtype: 'text', image_url: ''});
+      });
+
+      const status = document.getElementById('creator-status');
+      if (questions.length < 3) {
+        status.textContent = '❌ Kam se kam 3 valid questions bharo!';
+        return;
+      }
+      status.textContent = '⏳ Creating quiz...';
+
+      try {
+        const res = await fetch('/api/custom/create', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({title, difficulty, questions})
+        });
+        const data = await res.json();
+        if (!data.ok) { status.textContent = '❌ ' + data.error; return; }
+        status.textContent = `✅ Quiz ready! Code: ${data.code}`;
+        const shareUrl = `${window.location.origin}/custom/${data.code}`;
+        const box = document.getElementById('share-box');
+        box.style.display = 'block';
+        box.innerHTML = `
+          <p style="margin-bottom:0.5rem">Share this link:</p>
+          <input readonly value="${shareUrl}" id="share-link-input" style="text-align:center">
+          <button onclick="copyShareLink()" style="margin-top:0.3rem">📋 Copy Link</button>
+          <a href="/custom/${data.code}" style="display:block;margin-top:0.5rem">🎮 Play Now →</a>
+        `;
+      } catch (err) {
+        status.textContent = '❌ Error: ' + err.message;
+      }
+    }
+
+    function copyShareLink() {
+      const input = document.getElementById('share-link-input');
+      input.select();
+      document.execCommand('copy');
+      alert('Link copied!');
+    }
+
+    addQuestion();
+    addQuestion();
+    addQuestion();
+  </script>
+</body>
+</html>

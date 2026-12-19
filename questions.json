@@ -1,0 +1,72 @@
+[
+  {
+    "category": "GK",
+    "difficulty": "easy",
+    "question": "What is the capital of France?",
+    "options": ["Berlin", "Madrid", "Paris", "Rome"],
+    "correct": 2
+  },
+  {
+    "category": "GK",
+    "difficulty": "easy",
+    "question": "Which planet is known as the Red Planet?",
+    "options": ["Venus", "Mars", "Jupiter", "Saturn"],
+    "correct": 1
+  },
+  {
+    "category": "GK",
+    "difficulty": "medium",
+    "question": "Who wrote the Indian national anthem?",
+    "options": ["Bankim Chandra Chatterjee", "Rabindranath Tagore", "Sarojini Naidu", "Mahatma Gandhi"],
+    "correct": 1
+  },
+  {
+    "category": "GK",
+    "difficulty": "easy",
+    "question": "How many continents are there on Earth?",
+    "options": ["5", "6", "7", "8"],
+    "correct": 2
+  },
+  {
+    "category": "GK",
+    "difficulty": "medium",
+    "question": "Which is the largest ocean on Earth?",
+    "options": ["Atlantic", "Indian", "Arctic", "Pacific"],
+    "correct": 3
+  },
+  {
+    "category": "Coding",
+    "difficulty": "easy",
+    "question": "What does HTML stand for?",
+    "options": ["Hyper Text Markup Language", "High Text Machine Language", "Hyperlink Text Mark Language", "Home Tool Markup Language"],
+    "correct": 0
+  },
+  {
+    "category": "Coding",
+    "difficulty": "easy",
+    "question": "Which language is used for styling web pages?",
+    "options": ["HTML", "JavaScript", "CSS", "Python"],
+    "correct": 2
+  },
+  {
+    "category": "Coding",
+    "difficulty": "medium",
+    "question": "What does 'JS' stand for in web development?",
+    "options": ["Java Source", "JavaScript", "JSON Script", "Just Script"],
+    "correct": 1
+  },
+  {
+    "category": "Coding",
+    "difficulty": "medium",
+    "question": "Which of these is NOT a Python data type?",
+    "options": ["list", "tuple", "array", "dict"],
+    "correct": 2
+  },
+  {
+    "category": "Coding",
+    "difficulty": "easy",
+    "question": "Which tag is used to create a hyperlink in HTML?",
+    "options": ["<link>", "<a>", "<href>", "<url>"],
+    "correct": 1
+  }
+]
