@@ -9,6 +9,7 @@ import json
 import random
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, session, redirect, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from groq import Groq
 from flask_socketio import SocketIO, join_room, leave_room, emit
@@ -19,9 +20,24 @@ load_dotenv()
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///quiz.db'
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-change-me')
+
+# Render reverse proxy ke liye — HTTPS origin detect karne ke liye
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+# Session cookie settings — Render (HTTPS) vs local (HTTP)
+if os.environ.get('RENDER') or os.environ.get('PORT'):
+    app.config['SESSION_COOKIE_SECURE'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'None'
+else:
+    app.config['SESSION_COOKIE_SECURE'] = False
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+
 db.init_app(app)
 
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode='eventlet' if os.environ.get('PORT') else None)
+socketio = SocketIO(app, cors_allowed_origins="*",
+                    async_mode='eventlet' if os.environ.get('PORT') else None)
+
 groq_client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 rooms = {}
@@ -1144,8 +1160,11 @@ def handle_disconnect():
                 emit('player_list_update', {'players': list(room['players'].values())}, to=code)
 
 
+# Auto-seed + DB create (gunicorn workers ke liye bhi)
+with app.app_context():
+    db.create_all()
+    auto_seed_if_empty()
+
+
 if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-        auto_seed_if_empty()
     socketio.run(app, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
